@@ -32,6 +32,7 @@
       
         <div id="main">
           <input 
+            aria-label="Search files"
             placeholder="Search..." 
             type="text" 
             bind:value={searchQuery} 
@@ -41,8 +42,23 @@
           <div id="input-mask"></div>
           <div id="pink-mask"></div>
           <div class="filterBorder"></div>
-          <div id="filter-icon" on:click={toggleExpand} on:keydown={(e) => e.key === 'Enter' && toggleExpand()} role="button" tabindex="0">
+          <div
+            id="filter-icon"
+            on:click={toggleExpand}
+            on:keydown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleExpand();
+                }
+            }}
+            role="button"
+            tabindex="0"
+            aria-label="Filter options"
+            aria-expanded={isExpanded}
+            aria-controls="sort-menu"
+          >
             <svg
+              aria-hidden="true"
               preserveAspectRatio="none"
               height="27"
               width="27"
@@ -59,7 +75,7 @@
               ></path>
             </svg>
           </div>
-          <div id="search-icon">
+          <div id="search-icon" aria-hidden="true">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -95,11 +111,11 @@
     </div>
 
     {#if isExpanded}
-        <div class="sort-menu" transition:fade={{ duration: 100 }}>
-            <button class:active={sortMode === 'name'} on:click={() => setSort('name')}>Name</button>
-            <button class:active={sortMode === 'date-created'} on:click={() => setSort('date-created')}>Date Created</button>
-            <button class:active={sortMode === 'date-modified'} on:click={() => setSort('date-modified')}>Date Modified</button>
-            <button class:active={sortMode === 'ext'} on:click={() => setSort('ext')}>Extension</button>
+        <div class="sort-menu" id="sort-menu" role="menu" transition:fade={{ duration: 100 }}>
+            <button role="menuitem" class:active={sortMode === 'name'} on:click={() => setSort('name')}>Name</button>
+            <button role="menuitem" class:active={sortMode === 'date-created'} on:click={() => setSort('date-created')}>Date Created</button>
+            <button role="menuitem" class:active={sortMode === 'date-modified'} on:click={() => setSort('date-modified')}>Date Modified</button>
+            <button role="menuitem" class:active={sortMode === 'ext'} on:click={() => setSort('ext')}>Extension</button>
         </div>
     {/if}
 </div>
