@@ -32,6 +32,7 @@
       
         <div id="main">
           <input 
+            aria-label="Filter files"
             placeholder="Search..." 
             type="text" 
             bind:value={searchQuery} 
@@ -41,7 +42,7 @@
           <div id="input-mask"></div>
           <div id="pink-mask"></div>
           <div class="filterBorder"></div>
-          <div id="filter-icon" on:click={toggleExpand} on:keydown={(e) => e.key === 'Enter' && toggleExpand()} role="button" tabindex="0">
+          <button id="filter-icon" type="button" aria-label="Toggle sort options" on:click={toggleExpand}>
             <svg
               preserveAspectRatio="none"
               height="27"
@@ -58,7 +59,7 @@
                 stroke-linejoin="round"
               ></path>
             </svg>
-          </div>
+          </button>
           <div id="search-icon">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -351,6 +352,7 @@
       background: linear-gradient(180deg, #161329, black, #1d1b4b);
       border: 1px solid transparent;
       cursor: pointer;
+      padding: 0;
     }
     .filterBorder {
       height: 42px;
