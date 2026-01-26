@@ -32,6 +32,7 @@
       
         <div id="main">
           <input 
+            aria-label="Search files"
             placeholder="Search..." 
             type="text" 
             bind:value={searchQuery} 
@@ -41,8 +42,17 @@
           <div id="input-mask"></div>
           <div id="pink-mask"></div>
           <div class="filterBorder"></div>
-          <div id="filter-icon" on:click={toggleExpand} on:keydown={(e) => e.key === 'Enter' && toggleExpand()} role="button" tabindex="0">
+          <div
+            id="filter-icon"
+            on:click={toggleExpand}
+            on:keydown={(e) => e.key === 'Enter' && toggleExpand()}
+            role="button"
+            tabindex="0"
+            aria-label="Filter options"
+            aria-expanded={isExpanded}
+          >
             <svg
+              aria-hidden="true"
               preserveAspectRatio="none"
               height="27"
               width="27"
@@ -61,6 +71,7 @@
           </div>
           <div id="search-icon">
             <svg
+              aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
               width="24"
               viewBox="0 0 24 24"
