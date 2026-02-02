@@ -1,0 +1,3 @@
+## 2025-02-18 - Accessibility: Icon-Only Controls
+**Learning:** This app heavily relies on icon-only buttons and sliders for core functionality (view modes, image adjustments). These lacked accessible names, making the app unusable for screen readers. `svelte-check` did not flag these issues because `title` attributes were present, but `title` is often insufficient for accessibility.
+**Action:** Systematically audit all icon-only controls. For sliders wrapped in labels with only icons, add `aria-label` directly to the `<input type="range">`. For buttons, ensure `aria-label` is present alongside `title`.
