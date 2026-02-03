@@ -49,8 +49,8 @@
     <div class="overlay-container">
         <!-- Top Bar -->
         <div class="top-bar glass-panel">
-            <button class="icon-btn" on:click={handleOpen} title="Open Folder">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <button class="icon-btn" on:click={handleOpen} title="Open Folder" aria-label="Open Folder">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
             </button>
             
             {#if $isLoading}
@@ -70,11 +70,13 @@
                     class="mode-btn {$viewSettings.viewMode === 'fit-h' ? 'active' : ''}"
                     on:click={() => setViewMode('fit-h')}
                     title="Fit Horizontal"
+                    aria-label="Fit Horizontal"
                 >↔</button>
                 <button 
                     class="mode-btn {$viewSettings.viewMode === 'fit-v' ? 'active' : ''}"
                     on:click={() => setViewMode('fit-v')}
                     title="Fit Vertical"
+                    aria-label="Fit Vertical"
                 >↕</button>
                 <button 
                     class="mode-btn {$viewSettings.viewMode === 'reader' ? 'active' : ''}"
@@ -105,21 +107,22 @@
                 class="icon-btn {$isOCRMode ? 'active-filled' : ''}" 
                 on:click={() => isOCRMode.update(v => !v)} 
                 title="OCR / Translate (Toggle Manual Mode)"
+                aria-label="OCR / Translate (Toggle Manual Mode)"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             </button>
 
             <!-- Settings Cog -->
-            <button class="icon-btn" on:click={openSettings} title="Settings">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button class="icon-btn" on:click={openSettings} title="Settings" aria-label="Settings">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"></circle>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                 </svg>
             </button>
             
             <!-- Hide UI Button -->
-            <button class="icon-btn" on:click={toggleUI} title="Hide UI (H)">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            <button class="icon-btn" on:click={toggleUI} title="Hide UI (H)" aria-label="Hide UI">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
             </button>
         </div>
 
@@ -134,9 +137,9 @@
         <div class="bottom-controls glass-panel">
             <div class="slider-group">
                 <span class="value">{$viewSettings.brightness}%</span>
-                <label>
-                    <input type="range" min="0" max="200" bind:value={$viewSettings.brightness} />
-                    <svg class="volume" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <label title="Brightness">
+                    <input type="range" min="0" max="200" bind:value={$viewSettings.brightness} aria-label="Brightness" />
+                    <svg class="volume" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"></circle>
                         <circle cx="12" cy="12" r="3"></circle>
                     </svg>
@@ -144,27 +147,27 @@
             </div>
             <div class="slider-group">
                 <span class="value">{$viewSettings.contrast}%</span>
-                <label>
-                    <input type="range" min="0" max="200" bind:value={$viewSettings.contrast} />
-                    <svg class="volume" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <label title="Contrast">
+                    <input type="range" min="0" max="200" bind:value={$viewSettings.contrast} aria-label="Contrast" />
+                    <svg class="volume" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 2v20M2 12h20"></path>
                     </svg>
                 </label>
             </div>
             <div class="slider-group">
                 <span class="value">{$viewSettings.saturation}%</span>
-                <label>
-                    <input type="range" min="0" max="200" bind:value={$viewSettings.saturation} />
-                    <svg class="volume" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <label title="Saturation">
+                    <input type="range" min="0" max="200" bind:value={$viewSettings.saturation} aria-label="Saturation" />
+                    <svg class="volume" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
                     </svg>
                 </label>
             </div>
             <div class="slider-group">
                 <span class="value">{$viewSettings.hue}°</span>
-                <label>
-                    <input type="range" min="0" max="360" bind:value={$viewSettings.hue} />
-                    <svg class="volume" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <label title="Hue">
+                    <input type="range" min="0" max="360" bind:value={$viewSettings.hue} aria-label="Hue" />
+                    <svg class="volume" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"></circle>
                         <path d="M12 6v6l4 2"></path>
                     </svg>
@@ -172,18 +175,18 @@
             </div>
             <div class="slider-group">
                 <span class="value">{$viewSettings.videoSpeed}x</span>
-                <label>
-                    <input type="range" min="0.25" max="4" step="0.25" bind:value={$viewSettings.videoSpeed} />
-                    <svg class="volume" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <label title="Video Speed">
+                    <input type="range" min="0.25" max="4" step="0.25" bind:value={$viewSettings.videoSpeed} aria-label="Video Speed" />
+                    <svg class="volume" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polygon points="5 3 19 12 5 21 5 3"></polygon>
                     </svg>
                 </label>
             </div>
             <div class="slider-group">
                 <span class="value">{$viewSettings.volume}%</span>
-                <label>
-                    <input type="range" min="0" max="600" bind:value={$viewSettings.volume} />
-                    <svg class="volume" xmlns="http://www.w3.org/2000/svg" version="1.1" width="25" height="25" viewBox="0 0 24 24" fill="currentColor">
+                <label title="Volume">
+                    <input type="range" min="0" max="600" bind:value={$viewSettings.volume} aria-label="Volume" />
+                    <svg class="volume" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" version="1.1" width="25" height="25" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M18.36 19.36a1 1 0 0 1-.705-1.71C19.167 16.148 20 14.142 20 12s-.833-4.148-2.345-5.65a1 1 0 1 1 1.41-1.419C20.958 6.812 22 9.322 22 12s-1.042 5.188-2.935 7.069a.997.997 0 0 1-.705.291z"></path>
                         <path d="M15.53 16.53a.999.999 0 0 1-.703-1.711C15.572 14.082 16 13.054 16 12s-.428-2.082-1.173-2.819a1 1 0 1 1 1.406-1.422A6 6 0 0 1 18 12a6 6 0 0 1-1.767 4.241.996.996 0 0 1-.703.289zM12 22a1 1 0 0 1-.707-.293L6.586 17H4c-1.103 0-2-.897-2-2V9c0-1.103.897-2 2-2h2.586l4.707-4.707A.998.998 0 0 1 13 3v18a1 1 0 0 1-1 1z"></path>
                     </svg>
@@ -197,8 +200,8 @@
     </div>
 {:else}
     <!-- UI Hidden - Show small toggle button -->
-    <button class="show-ui-btn" on:click={toggleUI} title="Show UI (H)">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+    <button class="show-ui-btn" on:click={toggleUI} title="Show UI (H)" aria-label="Show UI">
+        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
     </button>
 {/if}
 
