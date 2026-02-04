@@ -86,6 +86,7 @@
             bind:this={progressBar}
             on:mousedown={handleMouseDown}
             role="slider"
+            aria-label="Video progress"
             aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={100}
