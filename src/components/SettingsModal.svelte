@@ -206,6 +206,7 @@
                                 <button class="fetch-btn" on:click={fetchModels} disabled={isFetchingModels}>
                                     {isFetchingModels ? '...' : '↻'}
                                 </button>
+                            </div>
                         </div>
                         <div class="setting-group">
                             <label for="target-language">Target Language (Translation)</label>

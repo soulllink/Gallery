@@ -8,6 +8,8 @@ export interface TransformParams {
     panX: number;
     panY: number;
     scrollOffset: number;
+    windowWidth: number;
+    windowHeight: number;
 }
 
 /**
@@ -212,7 +214,7 @@ export function imageToScreenCoords(
  */
 export function getEdgePosition(
     edge: 'top' | 'bottom' | 'left' | 'right',
-    params: Omit<TransformParams, 'canvas'> & { windowWidth: number; windowHeight: number }
+    params: Omit<TransformParams, 'canvas'>
 ): number {
     const { mediaW, mediaH, settings, windowWidth, windowHeight } = params;
 

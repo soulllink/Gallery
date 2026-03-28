@@ -12,6 +12,7 @@
     "sql:default",
     "sql:allow-execute",
     "core:window:allow-set-title",
+    "core:window:allow-set-fullscreen",
     {
       "identifier": "shell:allow-open",
       "allow": [
@@ -59,6 +60,21 @@
         },
         {
           "path": "\\\\?\\**"
+        }
+      ]
+    },
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        {
+          "name": "explorer",
+          "cmd": "explorer",
+          "args": true
+        },
+        {
+          "name": "powershell",
+          "cmd": "powershell",
+          "args": true
         }
       ]
     }

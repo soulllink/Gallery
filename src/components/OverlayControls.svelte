@@ -3,10 +3,75 @@
     import { viewSettings, gotoFile, files, currentFileIndex, isLoading, isUIVisible, isSettingsOpen, isOCRMode } from '../stores';
     import FilterWidget from './FilterWidget.svelte';
     import SettingsModal from './SettingsModal.svelte';
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, onMount } from 'svelte';
+    import { getCurrentWindow } from '@tauri-apps/api/window';
     import MacroRecorder from './MacroRecorder.svelte';
 
     const dispatch = createEventDispatcher();
+    
+    let isFullscreen = false;
+
+    // Helper to safely get window
+    function getTauriWindow() {
+        // @ts-ignore
+        if (typeof window !== 'undefined' && window.__TAURI_INTERNALS__) {
+            return getCurrentWindow();
+        }
+        return null;
+    }
+
+    // Helper to update state from window
+    async function checkFullscreenState() {
+        const win = getTauriWindow();
+        if (win) {
+            try {
+                isFullscreen = await win.isFullscreen();
+            } catch (e) {
+                console.error("Failed to check fullscreen state:", e);
+            }
+        }
+    }
+
+    function handleGlobalKeydown(e: KeyboardEvent) {
+        if (e.key === 'F11') {
+            e.preventDefault();
+            toggleFullscreen();
+        }
+    }
+
+    onMount(async () => {
+        await checkFullscreenState();
+        
+        const win = getTauriWindow();
+        if (win) {
+             // Tauri specific listeners if needed, but resize is usually enough for fullscreen toggle detection
+             // on webview.
+        }
+        
+        window.addEventListener('resize', checkFullscreenState);
+        window.addEventListener('keydown', handleGlobalKeydown);
+        
+        return () => {
+             window.removeEventListener('resize', checkFullscreenState);
+             window.removeEventListener('keydown', handleGlobalKeydown);
+        };
+    });
+
+    async function toggleFullscreen() {
+        const win = getTauriWindow();
+        if (!win) {
+            console.warn("Fullscreen toggle not available: Not a Tauri window");
+            return;
+        }
+
+        try {
+            const newState = !isFullscreen;
+            await win.setFullscreen(newState);
+            isFullscreen = newState;
+        } catch (e) {
+            console.error("Failed to toggle fullscreen:", e);
+        }
+    }
 
     function handleOpen() {
         openDirectory();
@@ -107,6 +172,15 @@
                 title="OCR / Translate (Toggle Manual Mode)"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </button>
+
+            <!-- Fullscreen Toggle -->
+            <button class="icon-btn" on:click={toggleFullscreen} title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}>
+                {#if isFullscreen}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path></svg>
+                {:else}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                {/if}
             </button>
 
             <!-- Settings Cog -->

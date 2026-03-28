@@ -90,19 +90,21 @@
         
         // Load Translations from DB AFTER media is loaded
         try {
-            const cached = await dbService.getTranslationsForFile(item.path);
-            if (cached && cached.length > 0) {
-                ocrResults = cached.map(c => ({
-                    text: c.text,
-                    translation: c.translated_text,
-                    x: c.x,
-                    y: c.y,
-                    w: c.w,
-                    h: c.h,
-                    visible: true,
-                    loading: false,
-                    dbId: c.id
-                }));
+            if (item.path) {
+                const cached = await dbService.getTranslationsForFile(item.path);
+                if (cached && cached.length > 0) {
+                    ocrResults = cached.map(c => ({
+                        text: c.text,
+                        translation: c.translated_text,
+                        x: c.x,
+                        y: c.y,
+                        w: c.w,
+                        h: c.h,
+                        visible: true,
+                        loading: false,
+                        dbId: c.id
+                    }));
+                }
             }
         } catch (e) {
             console.error("Failed to load translations", e);
@@ -124,12 +126,16 @@
         };
     }
 
-    async function onPerformOCR(x: number, y: number, w: number, h: number) {
-        ocrResults = await performOCR(
+    function onPerformOCR(x: number, y: number, w: number, h: number) {
+        ocrResults = performOCR(
             { x, y, w, h },
             { image, video, currentFilePath: fileItem?.path },
             getTransformParams(),
-            ocrResults
+            ocrResults,
+            (updatedResults) => {
+                ocrResults = updatedResults;
+                canvasRenderer?.draw();
+            }
         );
         canvasRenderer?.draw();
     }
@@ -137,6 +143,7 @@
     // --- UPDATED POINTER HANDLERS ---
 
     function handlePointerDown(e: PointerEvent) {
+        mediaManager.ensureAudioResumed();
         canvas.setPointerCapture(e.pointerId);
 
         // Check for OCR Mode OR Shift Key

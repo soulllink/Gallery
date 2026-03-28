@@ -61,6 +61,8 @@ export interface OllamaSettings {
   model: string;
   targetLanguage: string;
   ocrLanguage: string;
+  useRawBase64?: boolean;
+  debug?: boolean;
 }
 
 export const files = writable<FileItem[]>([]);
@@ -78,7 +80,20 @@ export function gotoFile(index: number) {
   });
 }
 
-export const viewSettings = writable<ViewSettings>({
+// Helper to create a persistent store
+function createPersistentStore<T>(key: string, startValue: T) {
+  const storedValue = localStorage.getItem(key);
+  const initialValue = storedValue ? JSON.parse(storedValue) : startValue;
+  const store = writable<T>(initialValue);
+  
+  store.subscribe(value => {
+    localStorage.setItem(key, JSON.stringify(value));
+  });
+  
+  return store;
+}
+
+export const viewSettings = createPersistentStore<ViewSettings>("viewSettings", {
   zoom: 1,
   panX: 0,
   panY: 0,
@@ -95,11 +110,13 @@ export const viewSettings = writable<ViewSettings>({
   panSensitivity: 1,
 });
 
-export const ollamaSettings = writable<OllamaSettings>({
-  url: "http://localhost:11434",
-  model: "qwen3-vl:8b",
+export const ollamaSettings = createPersistentStore<OllamaSettings>("ollamaSettings", {
+  url: "http://127.0.0.1:1234",
+  model: "qwen/qwen3-vl-4b",
   targetLanguage: "English",
   ocrLanguage: "jpn",
+  useRawBase64: true,
+  debug: false,
 });
 
 export const isMenuOpen = writable<boolean>(false);
@@ -108,7 +125,7 @@ export const isSettingsOpen = writable<boolean>(false);
 export const isOCRMode = writable<boolean>(false);
 
 // Keybindings store
-export const keybindings = writable<KeyBinding[]>([
+export const keybindings = createPersistentStore<KeyBinding[]>("keybindings", [
   { action: "nextFile", key: "PageDown" },
   { action: "prevFile", key: "PageUp" },
   { action: "panUp", key: "ArrowUp" },
@@ -123,12 +140,12 @@ export const keybindings = writable<KeyBinding[]>([
 ]);
 
 // Macro recording
-export const macroSlots = writable<MacroSlot[]>(
+export const macroSlots = createPersistentStore<MacroSlot[]>("macroSlots", 
   Array.from({ length: 10 }, (_, i) => ({
     name: `Macro ${i + 1}`,
     actions: [],
     keyBinding: i < 9 ? `${i + 1}` : "0",
-  })),
+  }))
 );
 
 export const isRecording = writable<boolean>(false);

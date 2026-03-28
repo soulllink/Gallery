@@ -1,29 +1,46 @@
 import { get } from "svelte/store";
 import { ollamaSettings } from "../stores";
 
+function isOllamaUrl(url: string): boolean {
+  return url.includes(':11434') || url.includes('/api/');
+}
+
+function extractResponseContent(data: any): string {
+  if (data.choices && data.choices.length > 0) {
+    return data.choices[0].message?.content ?? '';
+  }
+  return data.response || data.message?.content || data.thinking || "";
+}
+
 export async function translateText(text: string): Promise<string> {
   const settings = get(ollamaSettings);
 
   const baseUrl = settings.url.replace(/\/$/, "");
+  const isOllama = isOllamaUrl(baseUrl);
+  const endpoint = isOllama ? '/api/chat' : '/v1/chat/completions';
 
   const prompt = `Translate the following text to ${settings.targetLanguage}.
-Output valid JSON only: { "translation": "..." }
-Do not output any other text.
+Output valid JSON only with a single key "translation".
+Do not output any other text or explanation.
+Example:
+{"translation": "Bonjour"}
 
 Text to translate:
 ${text}`;
 
   try {
-    const response = await fetch(`${baseUrl}/api/generate`, {
+    const response = await fetch(`${baseUrl}${endpoint}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Connection": "keep-alive"
       },
       body: JSON.stringify({
         model: settings.model,
-        prompt: prompt,
+        messages: [{ role: "user", content: prompt }],
         stream: false,
-        format: "json", // Request JSON format from Ollama
+        temperature: 0,
+        max_tokens: 256
       }),
     });
 
@@ -32,59 +49,84 @@ ${text}`;
     }
 
     const data = await response.json();
-    const responseText = data.response;
+    let rawResponse = extractResponseContent(data);
+    
+    if (!rawResponse) return "Translation failed";
+    
+    rawResponse = rawResponse.replace(/```json/g, '').replace(/```/g, '').trim();
 
     try {
-      const json = JSON.parse(responseText);
-      return json.translation || responseText;
+      let json = JSON.parse(rawResponse);
+      if (typeof json === "string") {
+          try { json = JSON.parse(json); } catch {}
+      }
+      return json.translation || rawResponse;
     } catch (e) {
-      // Fallback if JSON parsing fails (e.g. model didn't output JSON)
-      return responseText
+      const jsonMatch = rawResponse.match(/\{[^]*?\}/);
+      if (jsonMatch) {
+        try {
+          let extracted = JSON.parse(jsonMatch[0]);
+          if (typeof extracted === "string") {
+              try { extracted = JSON.parse(extracted); } catch {}
+          }
+          if (extracted.translation) return extracted.translation;
+        } catch {}
+      }
+      
+      return rawResponse
         .replace(/^{"translation":\s*"/, "")
         .replace(/"}$/, "")
         .trim();
     }
   } catch (error) {
+    if (settings.debug) throw error;
     console.error("Translation error:", error);
     return "Translation failed";
   }
 }
-
-// lib/TranslationService.ts
 
 export async function recognizeAndTranslateWithVision(
   imageDataUrl: string,
   targetLang: string = "English"
 ): Promise<Record<string, string>> {
   const settings = get(ollamaSettings);
-  const modelToUse = settings.model || "qwen2.5-vl:8b";
+  const modelToUse = settings.model || "qwen/qwen3-vl-4b";
   const baseUrl = settings.url.replace(/\/$/, "");
+  const isOllama = isOllamaUrl(baseUrl);
+  const endpoint = isOllama ? '/api/chat' : '/v1/chat/completions';
 
-  const prompt = `Translate the following text to ${targetLang}.
-Split text as it shown on image by regions top-to-bottom, left-to-right and map they to a region number and translation
-Output valid JSON only: { "region_1": "...", "region_2": "..." }
-Do not output any other text. Don't Overthink.`;
+  if (!modelToUse.includes("vl") && !modelToUse.includes("vision") && !modelToUse.includes("qwen") && !modelToUse.includes("llava") && !modelToUse.includes("moondream") && !modelToUse.includes("llama3.2") && !modelToUse.includes("gemma")) {
+    console.warn("Model may not support images:", modelToUse);
+  }
+
+  const base64Data = imageDataUrl.split(',')[1];
+  const imagePayload = settings.useRawBase64 !== false ? base64Data : imageDataUrl;
+
+  const messageContent: any[] = [
+    { type: "text", text: `OCR: Translate the text in the image to ${targetLang}.
+Map each text region (top-to-bottom, left-to-right) to a region name and translation.
+Respond with a JSON object where keys are region names and values are translations.` },
+    { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imagePayload}` } }
+  ];
 
   try {
-    const response = await fetch(`${baseUrl}/api/chat`, {
+    const response = await fetch(`${baseUrl}${endpoint}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'Connection': 'keep-alive'
+      },
       body: JSON.stringify({
         model: modelToUse,
         messages: [
           {
             role: "user",
-            content: prompt,
-            images: [imageDataUrl.split(',')[1]]  // base64 part only
+            content: messageContent
           }
         ],
         stream: false,
-        options: {
-          temperature: 0.3,
-          num_ctx: 8192,
-          top_p: 0.95,
-          repeat_penalty: 1.05
-        }
+        temperature: 0,
+        max_tokens: 1024
       })
     });
 
@@ -94,23 +136,35 @@ Do not output any other text. Don't Overthink.`;
     }
 
     const data = await response.json();
-    const content = data.message?.content || "";
+    let content = extractResponseContent(data);
+
+    if (!content) return { "error": "Empty response from LLM" };
+
+    content = content.replace(/```json/g, '').replace(/```/g, '').trim();
 
     try {
-      // Find JSON object in the response (it might be wrapped in markdown code blocks)
-      const jsonMatch = content.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        return JSON.parse(jsonMatch[0]);
-      } else {
-        // Try parsing the whole content if no braces found (unlikely if prompt followed)
-        return JSON.parse(content);
+      let json = JSON.parse(content);
+      if (typeof json === "string") {
+          try { json = JSON.parse(json); } catch {}
       }
+      return json;
     } catch (e) {
+      const jsonMatch = content.match(/\{[^]*?\}/);
+      if (jsonMatch) {
+        try {
+          let extracted = JSON.parse(jsonMatch[0]);
+          if (typeof extracted === "string") {
+              try { extracted = JSON.parse(extracted); } catch {}
+          }
+          return extracted;
+        } catch {}
+      }
       console.error("Failed to parse Vision JSON:", content);
       return { "error": "Failed to parse translation" };
     }
 
   } catch (err: any) {
+    if (settings.debug) throw err;
     console.error("Vision model failed:", err);
     return { "error": err.message || "Vision model error" };
   }

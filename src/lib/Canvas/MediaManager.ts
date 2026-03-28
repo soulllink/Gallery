@@ -15,6 +15,7 @@ export class MediaManager {
     private audioContext: AudioContext | null = null;
     private gainNode: GainNode | null = null;
     private sourceNode: MediaElementAudioSourceNode | null = null;
+    private currentVideoElement: HTMLVideoElement | null = null; // Track the video element
 
     constructor(
         private onRedraw: () => void,
@@ -47,8 +48,8 @@ export class MediaManager {
             }
         }
 
-        // Cleanup previous audio context if exists
-        this.cleanupAudio();
+        // Cleanup previous audio nodes (but keep the context)
+        this.cleanupAudioNodes();
 
         try {
             const url = await getFileUrl(item);
@@ -60,7 +61,6 @@ export class MediaManager {
                 newState.image.onload = () => this.onRedraw();
                 newState.image.onerror = () => console.error('Failed to load image:', item.name);
                 newState.image.src = url;
-                // Simple GIF detection by extension for now
                 if (item.name.toLowerCase().endsWith('.gif')) {
                     newState.isGif = true;
                 }
@@ -69,16 +69,15 @@ export class MediaManager {
                 newState.video.src = url;
                 newState.video.loop = true;
                 newState.video.muted = false;
-                // We handle volume via AudioContext, so set element volume to 1 (or controlled via gain if we simply hook it up)
-                // But initially, let's just use the gain node for the heavy lifting.
-                // However, browser policy often requires user interaction for AudioContext.
-                // We will attempt to init it on first play.
-                newState.video.volume = 1.0;
+                newState.video.volume = Math.min(settings.volume / 100, 1); // Native volume 0-1
+
+                this.currentVideoElement = newState.video;
 
                 newState.video.onloadeddata = () => {
                     this.onRedraw();
                     if (newState.video) {
-                        this.setupAudio(newState.video, settings.volume);
+                        // Apply volume (potentially with gain if > 100%)
+                        this.updateVolume(settings.volume);
                         this.startVideoLoop(newState.video);
                     }
                 };
@@ -118,45 +117,92 @@ export class MediaManager {
         loop();
     }
 
-    private setupAudio(video: HTMLVideoElement, volumePercent: number) {
+    /**
+     * Setup AudioContext gain only when needed (volume > 100%).
+     * For normal 0-100% volume, use the native video.volume property.
+     */
+    private setupAudioContextForAmplification(video: HTMLVideoElement, gainValue: number) {
         try {
-            if (!this.audioContext) {
+            if (!this.audioContext || this.audioContext.state === 'closed') {
                 this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
             }
+
             if (this.audioContext.state === 'suspended') {
-                this.audioContext.resume();
+                this.audioContext.resume().catch(e => console.warn("AudioContext resume failed:", e));
             }
 
-            this.sourceNode = this.audioContext.createMediaElementSource(video);
-            this.gainNode = this.audioContext.createGain();
+            // Only create source if not already connected to THIS video
+            if (!this.sourceNode || this.currentVideoElement !== video) {
+                this.cleanupAudioNodes(); // Disconnect old nodes first
+                this.sourceNode = this.audioContext.createMediaElementSource(video);
+                this.gainNode = this.audioContext.createGain();
+                this.sourceNode.connect(this.gainNode);
+                this.gainNode.connect(this.audioContext.destination);
+            }
 
-            // Map 100% -> 1.0, 600% -> 6.0
-            this.gainNode.gain.value = volumePercent / 100;
-
-            this.sourceNode.connect(this.gainNode);
-            this.gainNode.connect(this.audioContext.destination);
-
+            if (this.gainNode) {
+                this.gainNode.gain.value = gainValue;
+            }
         } catch (e) {
-            console.error("Audio Context Setup Failed (likely CORS or Interaction policy):", e);
-            // Fallback: just set video volume if below 100%
-            video.volume = Math.min(volumePercent / 100, 1);
+            console.error("AudioContext setup for amplification failed:", e);
+            // Fallback: clamp native volume
+            video.volume = 1.0;
+        }
+    }
+
+    public async ensureAudioResumed() {
+        if (this.audioContext && this.audioContext.state === 'suspended') {
+            try {
+                await this.audioContext.resume();
+                console.log("AudioContext resumed via user interaction.");
+            } catch (e) {
+                console.warn("Failed to resume AudioContext:", e);
+            }
         }
     }
 
     public updateVolume(volumePercent: number) {
+        const video = this.currentVideoElement;
+        if (!video) return;
+
+        if (volumePercent <= 100) {
+            // Use native volume, disconnect gain if it was connected
+            if (this.sourceNode) {
+                // Reconnect video output to default (this is tricky -- once hooked to AudioContext, it stays)
+                // Best approach: if we previously used gain, we must keep using it, just set gain to <= 1.0
+                if (this.gainNode) {
+                    // Scale: 100% -> 1.0, 50% -> 0.5
+                    this.gainNode.gain.value = volumePercent / 100;
+                }
+            } else {
+                // No audio context in use, use native
+                video.volume = volumePercent / 100;
+            }
+        } else {
+            // Volume > 100%, need amplification via AudioContext Gain
+            // Native video volume maxes at 1.0, so we set it to 1.0 and use gain for the rest.
+            // If sourceNode isn't setup yet, set it up now.
+            if (!this.sourceNode) {
+                this.setupAudioContextForAmplification(video, volumePercent / 100);
+            } else if (this.gainNode) {
+                this.gainNode.gain.value = volumePercent / 100;
+            }
+        }
+    }
+
+    private cleanupAudioNodes() {
+        if (this.sourceNode) {
+            try { this.sourceNode.disconnect(); } catch { /* ignore */ }
+            this.sourceNode = null;
+        }
         if (this.gainNode) {
-            this.gainNode.gain.value = volumePercent / 100;
+            try { this.gainNode.disconnect(); } catch { /* ignore */ }
+            this.gainNode = null;
         }
     }
 
     public cleanupAudio() {
-        if (this.sourceNode) {
-            this.sourceNode.disconnect();
-            this.sourceNode = null;
-        }
-        if (this.gainNode) {
-            this.gainNode.disconnect();
-            this.gainNode = null;
-        }
+        this.cleanupAudioNodes();
+        // Optionally close the context entirely, but we'll keep it for reuse.
     }
 }

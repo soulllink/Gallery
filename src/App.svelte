@@ -66,7 +66,7 @@
 
     // --- Context Menu & Sorting ---
     import ContextMenu from "./components/ContextMenu.svelte";
-    import { open } from '@tauri-apps/plugin-shell';
+    import { open, Command } from '@tauri-apps/plugin-shell';
     import { remove } from '@tauri-apps/plugin-fs';
 
     let contextMenu = { visible: false, x: 0, y: 0 };
@@ -82,20 +82,54 @@
                     await open(currentFile.path);
                     break;
                 case 'reveal':
-                    // Open parent directory
-                    const separator = navigator.userAgent.includes('Windows') ? '\\' : '/';
-                    const parentDir = currentFile.path.substring(0, currentFile.path.lastIndexOf(separator));
-                    if (parentDir) {
-                        await open(parentDir);
+                    if (navigator.userAgent.includes('Windows')) {
+                        // Windows: Use explorer /select, <path> to highlight file
+                        try {
+                            const cmd = Command.create('explorer', ['/select,', currentFile.path]);
+                            await cmd.execute();
+                        } catch (explorerErr) {
+                            console.error("Failed to reveal in explorer:", explorerErr);
+                            // Fallback to opening folder
+                             const parentDir = currentFile.path.substring(0, currentFile.path.lastIndexOf('\\'));
+                             if (parentDir) await open(parentDir);
+                        }
+                    } else {
+                        // Fallback for other OS (opens folder but might not select file)
+                        const separator = navigator.userAgent.includes('Windows') ? '\\' : '/';
+                        const parentDir = currentFile.path.substring(0, currentFile.path.lastIndexOf(separator));
+                        if (parentDir) {
+                            await open(parentDir);
+                        }
                     }
                     break;
                 case 'copy':
-                    // Copy file path to clipboard? Or file itself?
-                    // navigator.clipboard.writeText(currentFile.path);
+                    // TODO: Implement clipboard copy if needed (needs specialized crate or logic)
                     break;
                 case 'delete':
                     if (confirm(`Delete ${currentFile.name}?`)) {
-                        await remove(currentFile.path);
+                        let deleted = false;
+                        if (navigator.userAgent.includes('Windows')) {
+                            try {
+                                // Windows: Try to move to Recycle Bin via PowerShell
+                                // Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('path', 'OnlyErrorDialogs', 'SendToRecycleBin')
+                                const psCommand = `Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('${currentFile.path.replace(/'/g, "''")}', 'OnlyErrorDialogs', 'SendToRecycleBin')`;
+                                const cmd = Command.create('powershell', ["-NoProfile", "-Command", psCommand]);
+                                const output = await cmd.execute();
+                                if (output.code === 0) {
+                                    deleted = true;
+                                } else {
+                                    console.warn("Recycle bin failed, falling back to permanent delete.", output.stderr);
+                                }
+                            } catch (psErr) {
+                                console.error("PowerShell recycle bin error:", psErr);
+                            }
+                        }
+
+                        if (!deleted) {
+                            // Fallback: Permanent Delete
+                            await remove(currentFile.path);
+                        }
+                        
                         // Remove from store
                         files.update(f => f.filter(x => x.path !== currentFile.path));
                     }
@@ -106,6 +140,7 @@
             }
         } catch (err) {
             console.error("Action failed:", err);
+            alert("Action failed: " + (err as Error).message);
         }
     }
 
