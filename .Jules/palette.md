@@ -1,0 +1,3 @@
+## 2024-05-22 - Accessibility Gaps in Overlay Controls
+**Learning:** Several critical interactive elements (icon-only buttons, sliders) were completely invisible to screen readers due to missing `aria-label`s. Svelte's static analysis (`svelte-check`) catches some of these (like `<div>` with click handlers), but missed the inputs nested in labels with only icons.
+**Action:** Always manually check or use a screen reader / accessibility inspection tool to verify that all interactive elements have accessible names, especially when using icon-only designs. Relying solely on `svelte-check` is insufficient for nested inputs.
