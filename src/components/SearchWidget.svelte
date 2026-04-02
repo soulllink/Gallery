@@ -64,6 +64,7 @@
                 on:focus={() => isFocused = true}
                 on:blur={() => setTimeout(() => isFocused = false, 200)}
                 on:keydown={handleKeydown}
+                aria-label="Search files"
             />
             <div id="input-mask"></div>
             <div id="pink-mask"></div>
@@ -89,12 +90,13 @@
     {#if isFocused && filteredFiles.length > 0}
         <div class="dropdown">
             {#each filteredFiles as file, i}
-                <div 
+                <button
                     class="dropdown-item {i === selectedIndex ? 'selected' : ''}"
                     on:click={() => selectFile(file)}
+                    tabindex="-1"
                 >
                     {file.name}
-                </div>
+                </button>
             {/each}
         </div>
     {/if}
@@ -384,6 +386,11 @@
     }
 
     .dropdown-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: none;
         padding: 8px 12px;
         font-size: 13px;
         color: rgba(255, 255, 255, 0.9);
