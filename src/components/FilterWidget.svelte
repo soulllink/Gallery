@@ -33,6 +33,7 @@
         <div id="main">
           <input 
             placeholder="Search..." 
+            aria-label="Search files"
             type="text" 
             bind:value={searchQuery} 
             class="input" 
@@ -41,7 +42,7 @@
           <div id="input-mask"></div>
           <div id="pink-mask"></div>
           <div class="filterBorder"></div>
-          <div id="filter-icon" on:click={toggleExpand} on:keydown={(e) => e.key === 'Enter' && toggleExpand()} role="button" tabindex="0">
+          <div id="filter-icon" on:click={toggleExpand} on:keydown={(e) => e.key === 'Enter' && toggleExpand()} role="button" tabindex="0" aria-label="Sort options">
             <svg
               preserveAspectRatio="none"
               height="27"
